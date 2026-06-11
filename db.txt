@@ -1,0 +1,100 @@
+CREATE DATABASE IF NOT EXISTS gestion_parc_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE gestion_parc_db;
+
+-- 1. Table des Utilisateurs (Administrateur, Gestionnaire)
+CREATE TABLE IF NOT EXISTS utilisateur (
+    id_utilisateur INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    mot_de_pass VARCHAR(255) NOT NULL,
+    role ENUM('admin', 'gestionnaire') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 2. Table des Conducteurs
+CREATE TABLE IF NOT EXISTS conducteur (
+    id_conducteur INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL,
+    prenom VARCHAR(100) NOT NULL,
+    telephone VARCHAR(20) NOT NULL,
+    adresse TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 3. Table des Véhicules
+CREATE TABLE IF NOT EXISTS vehicule (
+    id_vehicule INT AUTO_INCREMENT PRIMARY KEY,
+    immatriculation VARCHAR(20) NOT NULL UNIQUE,
+    marque VARCHAR(50) NOT NULL,
+    modele VARCHAR(50) NOT NULL,
+    annee INT NOT NULL,
+    statut ENUM('actif', 'en_maintenance', 'inactif') DEFAULT 'actif'
+) ENGINE=InnoDB;
+
+-- 4. Table d'affectation Conducteur -> Véhicule (Relation 1:1 ou 1:N temporelle)
+CREATE TABLE IF NOT EXISTS affectation (
+    id_affectation INT AUTO_INCREMENT PRIMARY KEY,
+    id_conducteur INT,
+    id_vehicule INT,
+    date_debut DATE NOT NULL,
+    date_fin DATE NULL,
+    FOREIGN KEY (id_conducteur) REFERENCES conducteur(id_conducteur) ON DELETE CASCADE,
+    FOREIGN KEY (id_vehicule) REFERENCES vehicule(id_vehicule) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 5. Table des Boîtiers IoT / ESP32 (Configuration)
+CREATE TABLE IF NOT EXISTS boitier_iot (
+    id_boitier VARCHAR(50) PRIMARY KEY, -- Adresse MAC ou Identifiant unique de l'ESP32
+    id_vehicule INT UNIQUE,
+    statut_boitier ENUM('connecte', 'deconnecte') DEFAULT 'deconnecte',
+    derniere_connexion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_vehicule) REFERENCES vehicule(id_vehicule) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- 6. Table des Positions (Flux de données IoT de l'ESP32)
+CREATE TABLE IF NOT EXISTS position (
+    id_position BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_boitier VARCHAR(50),
+    latitude DECIMAL(10, 8) NOT NULL,
+    longitude DECIMAL(11, 8) NOT NULL,
+    vitesse DECIMAL(5, 2) NOT NULL, -- En km/h
+    horodatage TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_boitier) REFERENCES boitier_iot(id_boitier) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 7. Table des Alertes (Ex: Excès de vitesse détecté par l'ESP32)
+CREATE TABLE IF NOT EXISTS alerte (
+    id_alerte INT AUTO_INCREMENT PRIMARY KEY,
+    id_vehicule INT,
+    type_alerte VARCHAR(50) NOT NULL, -- 'Vitesse', 'Geofencing'
+    seuil_defini VARCHAR(50),
+    valeur_mesuree VARCHAR(50),
+    date_alerte TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    statut_lecture BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (id_vehicule) REFERENCES vehicule(id_vehicule) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 8. Table des Trajets (Synthèse)
+CREATE TABLE IF NOT EXISTS trajet (
+    id_trajet INT AUTO_INCREMENT PRIMARY KEY,
+    id_vehicule INT,
+    distance_km DECIMAL(8, 2) NOT NULL,
+    date_debut DATETIME NOT NULL,
+    date_fin DATETIME NULL,
+    FOREIGN KEY (id_vehicule) REFERENCES vehicule(id_vehicule) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 9. Table de Maintenance
+CREATE TABLE IF NOT EXISTS maintenance (
+    id_maintenance INT AUTO_INCREMENT PRIMARY KEY,
+    id_vehicule INT,
+    type_entretien VARCHAR(100) NOT NULL,
+    kilometrage_seuil INT NOT NULL,
+    date_alerte DATE NOT NULL,
+    FOREIGN KEY (id_vehicule) REFERENCES vehicule(id_vehicule) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Insertion des utilisateurs de test (Mot de passe haché : 'password123')
+INSERT INTO utilisateur (nom, email, mot_de_pass, role) VALUES 
+('Super Admin', 'admin@fleet.sn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin'),
+('Gestionnaire Parc', 'gestionnaire@fleet.sn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'gestionnaire');

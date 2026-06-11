@@ -1,0 +1,57 @@
+:root {
+    --sidebar-bg: #11141a;
+    --sidebar-active: #2f80ed;
+    --bg-light: #f4f6f9;
+    --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-light);
+}
+
+/* Sidebar Styling */
+.sidebar {
+    background-color: var(--sidebar-bg);
+    min-height: 100vh;
+    color: #ffffff;
+    padding-top: 20px;
+}
+
+.sidebar .nav-link {
+    color: #a0aec0;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    margin: 5px 15px;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background-color: var(--sidebar-active);
+    color: white;
+}
+
+/* Dashboard Cards */
+.kpi-card {
+    background: white;
+    border-radius: 15px;
+    padding: 24px;
+    box-shadow: var(--card-shadow);
+    border: none;
+    transition: transform 0.2s;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+}
+
+.icon-shape {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
